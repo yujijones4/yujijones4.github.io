@@ -38,6 +38,7 @@
     }
     nav .brand { justify-self: start; }
     nav .resume { justify-self: end; }
+    nav .today { justify-self: end; color: var(--muted); font-size: 13px; white-space: nowrap; font-variant-numeric: tabular-nums; }
 
     /* Contact icons in the middle of the header; clicking one drops down its link */
     .contacts { position: relative; display: flex; gap: 6px; }
@@ -145,6 +146,13 @@
     .item .links { margin-top: 6px; font-size: 13px; }
     .resume-link { margin-top: 28px; font-size: 13px; }
     .project { display: grid; grid-template-columns: 168px 1fr; gap: 22px; align-items: start; }
+    /* Projects run the full width under their heading, side by side;
+       each one has its preview on the left and the short description beside it */
+    #projects summary { float: none; width: auto; }
+    #projects > div { margin-left: 0; margin-top: 20px; display: grid; grid-template-columns: 1fr 1fr; gap: 28px 40px; align-items: start; }
+    #projects .project { grid-template-columns: 200px 1fr; gap: 18px; }
+    #projects .item + .item { margin-top: 0; }
+    #projects .resume-link { grid-column: 1 / -1; margin-top: 0; }
     .thumb { display: block; border-radius: 4px; overflow: hidden; border: 1px solid var(--line); }
     .thumb img, .thumb video { display: block; width: 100%; height: auto; aspect-ratio: 16 / 10; object-fit: cover; transition: transform .5s cubic-bezier(.2,.7,.2,1); }
     .thumb:hover img, .thumb:hover video { transform: scale(1.04); }
@@ -219,7 +227,96 @@
       .fold summary { float: none; width: auto; }
       .portrait { width: 200px; }
       .project { grid-template-columns: 112px 1fr; gap: 14px; }
+      #projects > div { grid-template-columns: 1fr; }
       .fold > div { margin-left: 0; margin-top: 18px; }
+    }
+
+    /* Photos: a grid of same-size tiles under the heading; click one to see it whole */
+    #photos summary { float: none; width: auto; }
+    #photos > div { margin-left: 0; margin-top: 20px; }
+    /* Photos: a grid that keeps each photo's own shape (wide stays wide, tall stays tall).
+       Hovering a photo slides its short description up over the bottom of it. */
+    .photo-grid { columns: 3; column-gap: 14px; }
+    .ph-item { margin: 0 0 14px; break-inside: avoid; }
+    .ph { position: relative; display: block; width: 100%; padding: 0; border: 0; background: var(--line); border-radius: 4px; overflow: hidden; cursor: zoom-in; text-align: left; font: inherit; }
+    .ph img { display: block; width: 100%; height: auto; transition: transform .5s cubic-bezier(.2,.7,.2,1); }
+    .ph:hover img { transform: scale(1.03); }
+    .ph:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+    .ph .cap {
+      position: absolute; left: 0; right: 0; bottom: 0; padding: 28px 12px 10px;
+      font-size: 13px; line-height: 1.35; color: #fff;
+      background: linear-gradient(to top, rgba(0,0,0,.62), transparent);
+      opacity: 0; transform: translateY(6px); transition: opacity .2s ease, transform .2s ease;
+    }
+    .ph:hover .cap, .ph:focus-visible .cap { opacity: 1; transform: none; }
+    /* Phones and tablets can't hover, so the descriptions always show there */
+    @media (hover: none) { .ph .cap { opacity: 1; transform: none; } }
+    @media (max-width: 720px) { .photo-grid { columns: 2; column-gap: 10px; } .ph-item { margin-bottom: 10px; } }
+    /* Top photos: two rows that fill the full width with straight edges. Each photo keeps its
+       own shape; its share of the row is set by its width-to-height ratio, so a row's photos match in height. */
+    .photo-rows { display: grid; gap: 14px; }
+    .ph-row { display: flex; gap: 14px; align-items: flex-start; }
+    .ph-row .ph-item { margin: 0; min-width: 0; }
+    @media (max-width: 720px) { .photo-rows, .ph-row { gap: 8px; } }
+    .photo-sub { margin-top: 36px; }
+    .photo-note { color: var(--ink); font-size: 17px; font-weight: 500; line-height: 1.45; margin-bottom: 16px; }
+    .photo-view { margin: auto; padding: 0; border: 0; background: none; max-width: 92vw; max-height: 92vh; overflow: visible; }
+    .photo-view::backdrop { background: rgba(17,17,17,.82); }
+    .photo-view img { display: block; max-width: 92vw; max-height: 88vh; width: auto; height: auto; border-radius: 4px; }
+    .photo-view[open] { animation: wm-in .26s cubic-bezier(.2,.7,.2,1); }
+    .pv-close { position: absolute; top: -40px; right: 0; width: 32px; height: 32px; border: 0; background: none; color: #fff; font-size: 28px; line-height: 1; cursor: pointer; }
+
+    /* Click a word: its pixels tear into black-and-white slices for a moment, then settle.
+       Everything is clipped to the word's own box, so nothing spills outside it. */
+    .gw { position: relative; }
+    .gw.glitching { display: inline-block; clip-path: inset(0); animation: gw-shake .48s steps(1) both; }
+    .gw.glitching::before, .gw.glitching::after { position: absolute; pointer-events: none; }
+    /* a copy of the word, shifted sideways in thin bands */
+    .gw.glitching::before {
+      content: attr(data-t); left: 0; top: 0; white-space: pre; color: var(--ink); z-index: 2;
+      animation: gw-slice-a .48s steps(1) both;
+    }
+    /* bands of background that knock out rows of the word's pixels */
+    .gw.glitching::after {
+      content: ""; inset: 0; background: var(--bg); z-index: 1;
+      animation: gw-slice-b .48s steps(1) both;
+    }
+    @keyframes gw-shake {
+      0%   { color: var(--gw-c); }
+      8%   { color: transparent; }
+      16%  { color: var(--gw-c); }
+      32%  { color: transparent; }
+      44%  { color: var(--gw-c); }
+      56%  { color: transparent; }
+      68%  { color: var(--gw-c); }
+      100% { color: var(--gw-c); }
+    }
+    @keyframes gw-slice-a {
+      0%   { clip-path: inset(0 0 70% 0); transform: translate(-3px, 0); }
+      12%  { clip-path: inset(40% 0 35% 0); transform: translate(4px, -1px); }
+      24%  { clip-path: inset(75% 0 0 0); transform: translate(-5px, 1px); }
+      36%  { clip-path: inset(15% 0 60% 0); transform: translate(2px, 0); }
+      48%  { clip-path: inset(55% 0 15% 0); transform: translate(-3px, 0); }
+      60%  { clip-path: inset(0 0 85% 0); transform: translate(5px, 1px); }
+      72%  { clip-path: inset(30% 0 45% 0); transform: translate(-2px, 0); }
+      84%  { clip-path: inset(80% 0 5% 0); transform: translate(1px, 0); }
+      100% { clip-path: inset(0 0 100% 0); transform: none; }
+    }
+    @keyframes gw-slice-b {
+      0%   { clip-path: inset(60% 0 10% 0); transform: translate(3px, 0); }
+      12%  { clip-path: inset(5% 0 75% 0); transform: translate(-4px, 1px); }
+      24%  { clip-path: inset(35% 0 40% 0); transform: translate(5px, 0); }
+      36%  { clip-path: inset(70% 0 5% 0); transform: translate(-2px, -1px); }
+      48%  { clip-path: inset(10% 0 65% 0); transform: translate(3px, 0); }
+      60%  { clip-path: inset(50% 0 25% 0); transform: translate(-5px, 0); }
+      72%  { clip-path: inset(85% 0 0 0); transform: translate(2px, 1px); }
+      84%  { clip-path: inset(20% 0 60% 0); transform: translate(-1px, 0); }
+      100% { clip-path: inset(0 0 100% 0); transform: none; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .gw.glitching { animation: gw-blink .3s steps(1) both; }
+      .gw.glitching::before, .gw.glitching::after { content: none; }
+      @keyframes gw-blink { 0% { opacity: .25; } 50% { opacity: .6; } 100% { opacity: 1; } }
     }
   </style>
 </head>
@@ -242,7 +339,10 @@
           <button type="button" class="pop-copy">Copy</button>
         </div>
       </div>
+      <time class="today" id="today"></time>
+      <!-- Resume link hidden: kept private.
       <a class="ext resume" href="assets/Yuji-Jones-Resume.pdf" target="_blank" rel="noopener">Resume</a>
+      -->
     </nav>
 
     <main>
@@ -253,9 +353,9 @@
           <figcaption>Yuji Jones</figcaption>
         </figure>
         <div class="intro">
-          <p><span class="dropcap">Hi!</span> I’m Yuji Jones. I build stuff with AI. Most recently, I was an AI agent engineering extern at Wayfair. I’m a senior at Claremont McKenna College graduating this December.</p>
-          <p>Before I started building, I spent most of college in research: fellowships with professors, nonprofit work in rural Indonesia and social media for the Gould Center. Looking back, I noticed a pattern: whether it was media or policy, I kept trying to make things work better.</p>
-          <p>When I’m not deep in Claude Code, you’ll probably find me “dominating” at intramurals (I’ve only won one championship out of 23), mixing songs on my FLX4 DJ board or hanging out with friends. <b>Curious what I’ve been building? Take a look around!</b></p>
+          <p><span class="dropcap">Hi!</span> I’m Yuji Jones. I’m a senior at Claremont McKenna College graduating this December, studying Economics and International Relations. I like to build stuff with AI, but the taste and judgment are always mine.</p>
+          <p>Before I started building, I spent most of college in research and the humanities: fellowships with professors, nonprofit work in rural Indonesia and serving as a student manager at my school’s humanities center, the Gould Center. Looking back, I noticed a pattern: whether I was writing a policy memo or creating social media content, I was always trying to make something work better. Now I do that with software and AI, and making things is what energizes me most.</p>
+          <p>When I’m not deep in Claude Code, you’ll probably find me “dominating” at intramurals (I’ve only won one championship out of 23), finding remixes I like on SoundCloud or hanging out with friends. <b>Curious what I’ve been building? Take a look around!</b></p>
         </div>
       </section>
 
@@ -266,12 +366,12 @@
           <div class="item">
             <h3><span class="cmc">Claremont McKenna College</span> <span class="when">2023 – 2026</span></h3>
             <div class="where">Economics &amp; International Relations · Leadership Studies Minor</div>
-            <p><b>Courses taken:</b> Corporate Finance, Econometrics, International Economics, Maps and Politics, Foreign Relations of the U.S., Leadership and Persuasion, Seminar in Leadership: Becoming a Leader</p>
+            <p><b>Courses taken:</b> Microeconomics, Macroeconomics, Econometrics, Corporate Finance, International Economics, Economics of Education, Maps and Politics, Foreign Relations of the U.S., Leadership and Persuasion, Seminar in Leadership: Becoming a Leader</p>
           </div>
         </div>
       </details>
 
-      <!-- Experience -->
+      <!-- Experience (hidden for now; delete the comment markers to bring it back)
       <details class="fold" id="experience">
         <summary class="label">Experience</summary>
         <div>
@@ -302,6 +402,7 @@
           </div>
         </div>
       </details>
+      -->
 
       <!-- Projects -->
       <details class="fold" id="projects">
@@ -321,13 +422,14 @@
             <a class="thumb" href="https://yujijones4.github.io/ChelseaFC-FanMade-Site/" target="_blank" rel="noopener" tabindex="-1" aria-hidden="true"><video src="assets/projects/chelsea.mp4" poster="assets/projects/chelsea.jpg" muted loop playsinline preload="none" width="640" height="400"></video></a>
             <div>
             <h3>Chelsea FC Fan Site</h3>
-            <p>A fan-made scrollytelling site about Chelsea, with a particle-animation intro.</p>
+            <p>A fan-made scrollytelling site about Chelsea, using animation and graphic effects.</p>
             <div class="links">
               <a class="ext" href="https://yujijones4.github.io/ChelseaFC-FanMade-Site/" target="_blank" rel="noopener">Visit</a>
               <a class="ext" href="https://github.com/yujijones4/ChelseaFC-FanMade-Site" target="_blank" rel="noopener">Code</a>
             </div>
             </div>
           </div>
+          <!-- Online Pizza Store (hidden for now)
           <div class="item project">
             <a class="thumb" href="https://yujijones4.github.io/Pizzeria-Website/" target="_blank" rel="noopener" tabindex="-1" aria-hidden="true"><video src="assets/projects/pizza.mp4" poster="assets/projects/pizza.jpg" muted loop playsinline preload="none" width="640" height="400"></video></a>
             <div>
@@ -339,6 +441,7 @@
             </div>
             </div>
           </div>
+          -->
           <div class="links resume-link">
             <a class="ext" href="https://github.com/yujijones4" target="_blank" rel="me noopener">See more of my work on GitHub</a>
           </div>
@@ -352,11 +455,46 @@
           <ul class="facts">
             <li>I’ve lived in <b>six places</b>: Beijing, Tokyo, Virginia Beach, Columbus, Foster City (NorCal) and Claremont (SoCal).</li>
             <li>I played the <b>clarinet</b> from 4th–8th grade, then switched to the <b>tuba</b> for 9th–12th.</li>
-            <li>Before college, I moved schools <b>nine times</b>.</li>
+            <li>Before college, I enrolled in <b>nine different schools</b>.</li>
             <li>I’m <b>right-handed</b> at every sport except frisbee, and I write with my <b>left</b>.</li>
             <li>I have the <b>rarest birthday</b> in the world.</li>
-            <li>I’m a <b>bedroom DJ</b>. I like to mix house, tech house, rap, EDM and a bunch of throwbacks.</li>
+            <li>I like to <b>DJ</b>. I mix house, tech house, rap, EDM and a bunch of throwbacks.</li>
           </ul>
+        </div>
+      </details>
+
+      <!-- Photos -->
+      <details class="fold" id="photos">
+        <summary class="label">Photos</summary>
+        <div>
+          <div class="photo-rows">
+            <div class="ph-row">
+              <figure class="ph-item" style="flex:1.3328"><button type="button" class="ph" data-full="assets/photos/florence.jpg" aria-label="Open photo: Florence, with a new piccione"><img src="assets/photos/florence-sm.jpg" alt="Selfie by the river in Florence with a pigeon sitting on the wall beside me" width="853" height="640" loading="lazy" decoding="async"><span class="cap">Florence, with a new piccione</span></button></figure>
+              <figure class="ph-item" style="flex:0.7503"><button type="button" class="ph" data-full="assets/photos/summit.jpg" aria-label="Open photo: Sunrise summit on Mt. Batur"><img src="assets/photos/summit-sm.jpg" alt="Smiling at a volcano summit in Bali beside an Indonesian flag, above a sea of clouds" width="640" height="853" loading="lazy" decoding="async"><span class="cap">Sunrise summit on Mt. Batur</span></button></figure>
+              <figure class="ph-item" style="flex:0.7503"><button type="button" class="ph" data-full="assets/photos/trail.jpg" aria-label="Open photo: The hike down from summiting Mt. Batur"><img src="assets/photos/trail-sm.jpg" alt="Pointing at a line of hikers on a volcano trail above the clouds" width="640" height="853" loading="lazy" decoding="async"><span class="cap">The hike down from summiting Mt. Batur</span></button></figure>
+            </div>
+            <div class="ph-row">
+              <figure class="ph-item" style="flex:1.3328"><button type="button" class="ph" data-full="assets/photos/bali-class.jpg" aria-label="Open photo: Last day of school at the nonprofit learning center in rural Bali"><img src="assets/photos/bali-class-sm.jpg" alt="Selfie with a classroom of students in Bali holding up their drawings" width="853" height="640" loading="lazy" decoding="async"><span class="cap">Last day of school at the nonprofit learning center in rural Bali</span></button></figure>
+              <figure class="ph-item" style="flex:0.6667"><button type="button" class="ph" data-full="assets/photos/zion.jpg" aria-label="Open photo: On top of Angels Landing at Zion"><img src="assets/photos/zion-sm.jpg" alt="With a friend on a rocky overlook among red canyon cliffs" width="640" height="960" loading="lazy" decoding="async"><span class="cap">On top of Angels Landing at Zion</span></button></figure>
+              <figure class="ph-item" style="flex:0.7503"><button type="button" class="ph" data-full="assets/photos/diwali.jpg" aria-label="Open photo: Diwali sparklers!"><img src="assets/photos/diwali-sm.jpg" alt="Lighting sparklers with a friend at night, both in kurtas" width="640" height="853" loading="lazy" decoding="async"><span class="cap">Diwali sparklers!</span></button></figure>
+            </div>
+          </div>
+          <div class="photo-sub">
+            <p class="photo-note">I’m also a big fan of taking sky pictures of my campus. Here are a handful of them.</p>
+            <div class="photo-rows sky">
+              <div class="ph-row">
+                <figure class="ph-item" style="flex:0.5624"><button type="button" class="ph" data-full="assets/photos/sunset-13.jpg" aria-label="Open photo: An orange and purple sunset seen from a balcony"><img src="assets/photos/sunset-13-sm.jpg" alt="An orange and purple sunset seen from a balcony" width="640" height="1138" loading="lazy" decoding="async"></button></figure>
+                <figure class="ph-item" style="flex:0.5624"><button type="button" class="ph" data-full="assets/photos/sunset-12.jpg" aria-label="Open photo: A fiery sky behind a glass campus building"><img src="assets/photos/sunset-12-sm.jpg" alt="A fiery sky behind a glass campus building" width="640" height="1138" loading="lazy" decoding="async"></button></figure>
+                <figure class="ph-item" style="flex:0.5624"><button type="button" class="ph" data-full="assets/photos/sunset-11.jpg" aria-label="Open photo: Golden clouds over the campus tennis courts"><img src="assets/photos/sunset-11-sm.jpg" alt="Golden clouds over the campus tennis courts" width="640" height="1138" loading="lazy" decoding="async"></button></figure>
+              </div>
+              <div class="ph-row">
+                <figure class="ph-item" style="flex:0.7494"><button type="button" class="ph" data-full="assets/photos/sunset-10.jpg" aria-label="Open photo: An orange sunset over a campus walkway"><img src="assets/photos/sunset-10-sm.jpg" alt="An orange sunset over a campus walkway" width="640" height="854" loading="lazy" decoding="async"></button></figure>
+                <figure class="ph-item" style="flex:0.5624"><button type="button" class="ph" data-full="assets/photos/sunset-14.jpg" aria-label="Open photo: Pink clouds over campus steps and gardens"><img src="assets/photos/sunset-14-sm.jpg" alt="Pink clouds over campus steps and gardens" width="640" height="1138" loading="lazy" decoding="async"></button></figure>
+                <figure class="ph-item" style="flex:0.7494"><button type="button" class="ph" data-full="assets/photos/sunset-16.jpg" aria-label="Open photo: A red sky over the mountains and a campus street"><img src="assets/photos/sunset-16-sm.jpg" alt="A red sky over the mountains and a campus street" width="640" height="854" loading="lazy" decoding="async"></button></figure>
+              </div>
+            </div>
+            </div>
+          </div>
         </div>
       </details>
 
@@ -364,6 +502,12 @@
 
 
   </div>
+  <!-- Photo viewer, opened by clicking a photo -->
+  <dialog class="photo-view" id="photo-view" aria-label="Photo">
+    <img src="assets/photos/florence.jpg" alt="Selfie by the river in Florence with a pigeon sitting on the wall beside me" loading="lazy">
+    <button type="button" class="pv-close" aria-label="Close">&times;</button>
+  </dialog>
+
   <!-- Gould Center work, opened from "See my work" under Experience -->
   <dialog class="work-modal" id="gould-work" aria-labelledby="gould-work-title">
     <div class="wm-body">
@@ -704,6 +848,91 @@
       dlg.addEventListener('cancel', function (e) { e.preventDefault(); shut(); });
       dlg.querySelector('.wm-close').addEventListener('click', shut);
       dlg.addEventListener('click', function (e) { if (e.target === dlg) shut(); });
+    })();
+  </script>
+  <script>
+    // Click a word in the text and it glitches briefly, then comes back.
+    (function () {
+      var SKIP = 'a, button, summary, script, style, .gw';
+      var roots = document.querySelectorAll('.intro p, .item p, .facts li');
+      Array.prototype.forEach.call(roots, function (root) {
+        var walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, null);
+        var nodes = [];
+        while (walker.nextNode()) {
+          var n = walker.currentNode;
+          if (!n.nodeValue.trim() || (n.parentElement && n.parentElement.closest(SKIP))) continue;
+          nodes.push(n);
+        }
+        nodes.forEach(function (n) {
+          var frag = document.createDocumentFragment();
+          n.nodeValue.split(/(\s+)/).forEach(function (part) {
+            if (!part) return;
+            if (/^\s+$/.test(part)) { frag.appendChild(document.createTextNode(part)); return; }
+            var w = document.createElement('span');
+            w.className = 'gw';
+            w.textContent = part;
+            w.setAttribute('data-t', part);
+            frag.appendChild(w);
+          });
+          n.parentNode.replaceChild(frag, n);
+        });
+      });
+      document.addEventListener('click', function (e) {
+        var w = e.target.closest && e.target.closest('.gw');
+        if (!w) return;
+        var sel = window.getSelection && window.getSelection();
+        if (sel && !sel.isCollapsed) return; // selecting text, not clicking a word
+        w.classList.remove('glitching');
+        w.style.setProperty('--gw-c', getComputedStyle(w).color);
+        void w.offsetWidth; // restart the animation on a repeat click
+        w.classList.add('glitching');
+      });
+      document.addEventListener('animationend', function (e) {
+        if (e.target.classList && e.target.classList.contains('gw') && /^gw-(shake|blink)$/.test(e.animationName)) {
+          e.target.classList.remove('glitching');
+        }
+      });
+    })();
+  </script>
+  <script>
+    // Top right: today's date, in the viewer's own time zone and language; it rolls over at midnight
+    (function () {
+      var el = document.getElementById('today');
+      if (!el) return;
+      function show() {
+        var now = new Date();
+        var narrow = window.matchMedia('(max-width: 720px)').matches;
+        el.textContent = now.toLocaleDateString(undefined, narrow
+          ? { month: 'short', day: 'numeric', year: 'numeric' }
+          : { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' });
+        el.dateTime = now.getFullYear() + '-' + String(now.getMonth() + 1).padStart(2, '0') + '-' + String(now.getDate()).padStart(2, '0');
+      }
+      show();
+      setInterval(show, 60000);
+      window.addEventListener('resize', show);
+    })();
+  </script>
+  <script>
+    // Photos: click a photo to see it whole; close with the X, Escape or a click outside it
+    (function () {
+      var dlg = document.getElementById('photo-view');
+      if (!dlg || !dlg.showModal) return;
+      var big = dlg.querySelector('img'), last = null;
+      document.addEventListener('click', function (e) {
+        var b = e.target.closest && e.target.closest('.ph');
+        if (!b) return;
+        last = b;
+        big.src = b.dataset.full;
+        big.alt = b.querySelector('img').alt;
+        dlg.showModal();
+        document.documentElement.classList.add('modal-open');
+      });
+      dlg.addEventListener('close', function () {
+        document.documentElement.classList.remove('modal-open');
+        if (last) last.focus();
+      });
+      dlg.querySelector('.pv-close').addEventListener('click', function () { dlg.close(); });
+      dlg.addEventListener('click', function (e) { if (e.target === dlg) dlg.close(); });
     })();
   </script>
 </body>
